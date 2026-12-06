@@ -179,7 +179,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
         <input
           className="attendance-input"
           type="search"
-          placeholder="Cari nama…"
+          placeholder="Cari nama kamu disini"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Cari nama"

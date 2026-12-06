@@ -7,4 +7,4 @@ npm install
 npm run dev
 ```
 
-Opens on http://localhost:4000. Every "Booking" button links to `NEXT_PUBLIC_BOOKING_URL` (see `.env.example`), which defaults to the booking app on http://localhost:3000.
+Opens on http://localhost:4000.

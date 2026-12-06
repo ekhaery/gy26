@@ -186,7 +186,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
       <div className="attendance-foot">
         {sheetMode ? (
           <span>
-            Tersimpan langsung ke Google Sheet
+            Data kehadiran telah tersimpan
             {syncedAt
               ? ` · disinkronkan ${syncedAt.toLocaleTimeString("id-ID", {
                   hour: "2-digit",

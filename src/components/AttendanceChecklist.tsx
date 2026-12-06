@@ -10,6 +10,7 @@ type Props = {
 };
 
 const SYNC_INTERVAL_MS = 15000;
+const ADMIN_PASSWORD = "gy26";
 
 export default function AttendanceChecklist({ attendees: initial, mode }: Props) {
   const localTicks = useTicks();
@@ -19,6 +20,9 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
   const [error, setError] = useState<string | null>(null);
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [confirmName, setConfirmName] = useState<string | null>(null);
+  const [uncheckName, setUncheckName] = useState<string | null>(null);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const pendingRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     pendingRef.current = pending;
@@ -78,23 +82,44 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
     return rows.filter((r) => r.name.toLowerCase().includes(q));
   }, [rows, q]);
 
-  // Ticking asks for confirmation first; unticking applies immediately.
+  // Ticking asks for confirmation; unticking needs the admin password.
   function requestToggle(name: string, present: boolean) {
     if (present) {
       setConfirmName(name);
+    } else {
+      setAdminPassword("");
+      setPasswordError(null);
+      setUncheckName(name);
+    }
+  }
+
+  function closeDialogs() {
+    setConfirmName(null);
+    setUncheckName(null);
+    setAdminPassword("");
+    setPasswordError(null);
+  }
+
+  function submitUncheck(e: React.FormEvent) {
+    e.preventDefault();
+    if (!uncheckName) return;
+    if (adminPassword.trim().toLowerCase() !== ADMIN_PASSWORD.toLowerCase()) {
+      setPasswordError("Password salah.");
       return;
     }
+    const name = uncheckName;
+    closeDialogs();
     toggle(name, false);
   }
 
   useEffect(() => {
-    if (!confirmName) return;
+    if (!confirmName && !uncheckName) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setConfirmName(null);
+      if (e.key === "Escape") closeDialogs();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [confirmName]);
+  }, [confirmName, uncheckName]);
 
   async function toggle(name: string, present: boolean) {
     setError(null);
@@ -203,10 +228,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
       )}
 
       {confirmName && (
-        <div
-          className="attendance-modal-backdrop"
-          onClick={() => setConfirmName(null)}
-        >
+        <div className="attendance-modal-backdrop" onClick={closeDialogs}>
           <div
             className="attendance-modal"
             role="dialog"
@@ -235,12 +257,64 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
               <button
                 type="button"
                 className="attendance-modal-btn"
-                onClick={() => setConfirmName(null)}
+                onClick={closeDialogs}
               >
                 Bukan
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {uncheckName && (
+        <div className="attendance-modal-backdrop" onClick={closeDialogs}>
+          <form
+            className="attendance-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attendance-uncheck-title"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={submitUncheck}
+          >
+            <p id="attendance-uncheck-title" className="attendance-modal-title">
+              Ada alasan ingin membatalkan kehadiran? Sampaikan ke admin terlebih
+              dahulu, ya.
+            </p>
+            <label className="attendance-modal-label" htmlFor="attendance-admin-password">
+              Password admin
+            </label>
+            <input
+              id="attendance-admin-password"
+              className="attendance-modal-input"
+              type="password"
+              autoComplete="off"
+              autoFocus
+              value={adminPassword}
+              onChange={(e) => {
+                setAdminPassword(e.target.value);
+                if (passwordError) setPasswordError(null);
+              }}
+              aria-invalid={passwordError ? true : undefined}
+              aria-describedby={passwordError ? "attendance-password-error" : undefined}
+            />
+            {passwordError && (
+              <p id="attendance-password-error" className="attendance-modal-error" role="alert">
+                {passwordError}
+              </p>
+            )}
+            <div className="attendance-modal-actions">
+              <button
+                type="submit"
+                className="attendance-modal-btn primary"
+                disabled={!adminPassword}
+              >
+                Batalkan kehadiran
+              </button>
+              <button type="button" className="attendance-modal-btn" onClick={closeDialogs}>
+                Kembali
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

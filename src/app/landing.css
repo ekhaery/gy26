@@ -850,3 +850,81 @@
 .attendance-item.busy {
   opacity: 0.7;
 }
+
+/* Confirmation dialog */
+.attendance-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(59, 47, 82, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.attendance-modal {
+  width: 100%;
+  max-width: 380px;
+  padding: 1.75rem 1.5rem 1.5rem;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #fff 0%, var(--lilac-1) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 30px 70px rgba(59, 47, 82, 0.35);
+  text-align: center;
+}
+
+.attendance-modal-title {
+  margin: 0 0 1.4rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--ink-mid);
+}
+
+.attendance-modal-title strong {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.attendance-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.attendance-modal-btn {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 169, 210, 0.6);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  font-size: 0.98rem;
+  cursor: pointer;
+}
+
+.attendance-modal-btn:hover {
+  background: #fff;
+}
+
+.attendance-modal-btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+  box-shadow: 0 10px 24px rgba(59, 47, 82, 0.25);
+}
+
+.attendance-modal-btn.primary:hover {
+  background: #2d2340;
+}
+
+.attendance-modal-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(180, 169, 210, 0.45);
+}

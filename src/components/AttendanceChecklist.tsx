@@ -18,6 +18,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
+  const [confirmName, setConfirmName] = useState<string | null>(null);
   const pendingRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     pendingRef.current = pending;
@@ -76,6 +77,24 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
     if (!q) return [];
     return rows.filter((r) => r.name.toLowerCase().includes(q));
   }, [rows, q]);
+
+  // Ticking asks for confirmation first; unticking applies immediately.
+  function requestToggle(name: string, present: boolean) {
+    if (present) {
+      setConfirmName(name);
+      return;
+    }
+    toggle(name, false);
+  }
+
+  useEffect(() => {
+    if (!confirmName) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmName(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [confirmName]);
 
   async function toggle(name: string, present: boolean) {
     setError(null);
@@ -171,7 +190,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
                     type="checkbox"
                     checked={r.present}
                     disabled={busy}
-                    onChange={(e) => toggle(r.name, e.target.checked)}
+                    onChange={(e) => requestToggle(r.name, e.target.checked)}
                   />
                   <span className="attendance-box" aria-hidden="true" />
                   <span className="attendance-name">{r.name}</span>
@@ -181,6 +200,48 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
             );
           })}
         </ul>
+      )}
+
+      {confirmName && (
+        <div
+          className="attendance-modal-backdrop"
+          onClick={() => setConfirmName(null)}
+        >
+          <div
+            className="attendance-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attendance-confirm-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p id="attendance-confirm-title" className="attendance-modal-title">
+              Apakah benar ini nama kamu:
+              <br />
+              <strong>{confirmName}</strong>?
+            </p>
+            <div className="attendance-modal-actions">
+              <button
+                type="button"
+                className="attendance-modal-btn primary"
+                autoFocus
+                onClick={() => {
+                  const name = confirmName;
+                  setConfirmName(null);
+                  toggle(name, true);
+                }}
+              >
+                Ya, benar
+              </button>
+              <button
+                type="button"
+                className="attendance-modal-btn"
+                onClick={() => setConfirmName(null)}
+              >
+                Bukan
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="attendance-foot">

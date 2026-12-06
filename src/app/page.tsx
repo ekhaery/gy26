@@ -1,21 +1,15 @@
-import { DM_Sans, Dancing_Script, Playfair_Display } from "next/font/google";
+import { Dancing_Script, Poppins } from "next/font/google";
 import AttendanceChecklist from "@/components/AttendanceChecklist";
 import { attendanceMode, fetchAttendees } from "@/lib/sheet";
 import "./landing.css";
 
 export const dynamic = "force-dynamic";
 
-const dmSans = DM_Sans({
+const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-dm-sans",
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-playfair",
+  variable: "--font-poppins",
 });
 
 const dancing = Dancing_Script({
@@ -28,7 +22,7 @@ export default async function LandingPage() {
   const sheet = await fetchAttendees();
 
   return (
-    <div className={`landing ${dmSans.variable} ${playfair.variable} ${dancing.variable}`}>
+    <div className={`landing ${poppins.variable} ${dancing.variable}`}>
       <header className="landing-container landing-header">
         <div className="landing-brand">
           <div className="landing-brand-avatar">

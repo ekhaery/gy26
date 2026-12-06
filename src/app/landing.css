@@ -25,7 +25,7 @@
     var(--lilac-4) 100%
   );
   background-attachment: fixed;
-  font-family: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -186,10 +186,10 @@
 }
 
 .landing-title {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-weight: 600;
-  font-size: clamp(2rem, 5vw, 3.4rem);
-  max-width: 22ch;
+  font-size: clamp(1.5rem, 3.6vw, 2.5rem);
+  max-width: 26ch;
   line-height: 1.08;
   letter-spacing: -0.01em;
   margin: 0 0 1.1rem;
@@ -200,7 +200,7 @@
   margin-bottom: 0.1em;
   font-family: var(--font-dancing), "Dancing Script", cursive;
   font-weight: 600;
-  font-size: 1.15em;
+  font-size: 1.55em;
   line-height: 1.15;
   letter-spacing: 0;
   color: var(--ink-mid);
@@ -235,7 +235,7 @@
 
 .landing-stat strong {
   display: block;
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.6rem;
   font-weight: 600;
   line-height: 1.1;
@@ -268,7 +268,7 @@
 }
 
 .landing-schedule-head h3 {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0;
@@ -294,7 +294,7 @@
 }
 
 .landing-slot-time {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.05rem;
   font-weight: 600;
   min-width: 3.6rem;
@@ -377,7 +377,7 @@
 }
 
 .landing-h2 {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: clamp(1.7rem, 4vw, 2.4rem);
   font-weight: 600;
   line-height: 1.15;
@@ -421,7 +421,7 @@
 }
 
 .landing-card h3 {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.15rem;
   font-weight: 600;
   margin: 0;
@@ -459,7 +459,7 @@
 }
 
 .landing-step-num {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.3rem;
   font-weight: 600;
   width: 2.4rem;
@@ -498,7 +498,7 @@
 }
 
 .landing-cta h2 {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: clamp(1.7rem, 4vw, 2.3rem);
   font-weight: 600;
   margin: 0 0 0.75rem;
@@ -656,10 +656,11 @@
 }
 
 .attendance-title {
-  font-family: var(--font-playfair), "Playfair Display", serif;
-  font-size: 1.35rem;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
+  font-size: 1.15rem;
   font-weight: 600;
   margin: 0;
+  color: #8f80ba;
 }
 
 .attendance-count {
@@ -669,7 +670,7 @@
 }
 
 .attendance-count strong {
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.9rem;
   font-weight: 600;
 }
@@ -895,7 +896,7 @@
 .attendance-modal-title strong {
   display: inline-block;
   margin-top: 0.3rem;
-  font-family: var(--font-playfair), "Playfair Display", serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.5rem;
   font-weight: 600;
   color: var(--ink);

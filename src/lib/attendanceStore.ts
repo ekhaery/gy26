@@ -59,7 +59,3 @@ export function setTick(name: string, present: boolean) {
   else delete next[name];
   write(next);
 }
-
-export function clearTicks() {
-  write({});
-}

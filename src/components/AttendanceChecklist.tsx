@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { SheetAttendee } from "@/lib/sheet";
-import { clearTicks, setTick, useTicks } from "@/lib/attendanceStore";
+import { setTick, useTicks } from "@/lib/attendanceStore";
 
 type Props = {
   attendees: SheetAttendee[];
@@ -15,15 +15,9 @@ function formatTime(iso: string) {
   });
 }
 
-function csvCell(v: string) {
-  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-}
-
 export default function AttendanceChecklist({ attendees }: Props) {
   const ticks = useTicks();
   const [query, setQuery] = useState("");
-  const [onlyMissing, setOnlyMissing] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const rows = useMemo(
     () =>
@@ -43,44 +37,15 @@ export default function AttendanceChecklist({ attendees }: Props) {
   const q = query.trim().toLowerCase();
   const visible = useMemo(() => {
     if (!q) return [];
-    return rows.filter(
-      (r) => r.name.toLowerCase().includes(q) && (!onlyMissing || !r.present)
-    );
-  }, [rows, q, onlyMissing]);
+    return rows.filter((r) => r.name.toLowerCase().includes(q));
+  }, [rows, q]);
 
   function toggle(name: string, present: boolean) {
     setTick(name, present);
   }
 
-  function downloadCsv() {
-    const lines = ["Nama,Is_Attend"];
-    for (const r of rows) {
-      lines.push(`${csvCell(r.name)},${r.present ? "TRUE" : ""}`);
-    }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `daftar-hadir-gy26-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
 
-  async function copyPresent() {
-    const names = rows.filter((r) => r.present).map((r) => r.name);
-    try {
-      await navigator.clipboard.writeText(names.join("\n"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard blocked; the CSV download still works
-    }
-  }
 
-  function reset() {
-    if (!window.confirm("Hapus semua centang kehadiran di perangkat ini?")) return;
-    clearTicks();
-  }
 
   return (
     <section className="attendance" aria-labelledby="attendance-title">
@@ -106,14 +71,6 @@ export default function AttendanceChecklist({ attendees }: Props) {
           aria-label="Cari nama"
           autoComplete="off"
         />
-        <label className="attendance-filter">
-          <input
-            type="checkbox"
-            checked={onlyMissing}
-            onChange={(e) => setOnlyMissing(e.target.checked)}
-          />
-          Belum hadir
-        </label>
       </div>
 
       {!q ? (
@@ -154,17 +111,6 @@ export default function AttendanceChecklist({ attendees }: Props) {
 
       <div className="attendance-foot">
         <span>Centang tersimpan di perangkat ini.</span>
-        <div className="attendance-actions">
-          <button type="button" className="attendance-link" onClick={copyPresent}>
-            {copied ? "Tersalin ✓" : "Salin yang hadir"}
-          </button>
-          <button type="button" className="attendance-link" onClick={downloadCsv}>
-            Unduh CSV
-          </button>
-          <button type="button" className="attendance-link danger" onClick={reset}>
-            Reset
-          </button>
-        </div>
       </div>
     </section>
   );

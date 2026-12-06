@@ -701,22 +701,6 @@
   box-shadow: 0 0 0 4px rgba(180, 169, 210, 0.3);
 }
 
-.attendance-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--ink-mid);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.attendance-filter input {
-  accent-color: var(--ink);
-  width: 16px;
-  height: 16px;
-}
-
 .attendance-empty {
   margin: 1.25rem 0 0;
   padding: 1.25rem;
@@ -840,26 +824,6 @@
   margin-top: 1rem;
   font-size: 0.8rem;
   color: var(--ink-soft);
-}
-
-.attendance-actions {
-  display: flex;
-  gap: 1rem;
-}
-
-.attendance-link {
-  border: none;
-  background: transparent;
-  color: var(--ink-mid);
-  font: inherit;
-  font-size: 0.8rem;
-  text-decoration: underline;
-  cursor: pointer;
-  padding: 0.25rem 0;
-}
-
-.attendance-link.danger {
-  color: #8a3a5a;
 }
 
 @media (max-width: 639px) {

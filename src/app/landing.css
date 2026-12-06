@@ -188,8 +188,8 @@
 .landing-title {
   font-family: var(--font-poppins), "Poppins", sans-serif;
   font-weight: 600;
-  font-size: clamp(1.5rem, 3.6vw, 2.5rem);
-  max-width: 26ch;
+  font-size: clamp(1.35rem, 3.2vw, 2.2rem);
+  max-width: 23ch;
   line-height: 1.08;
   letter-spacing: -0.01em;
   margin: 0 0 1.1rem;
@@ -200,10 +200,32 @@
   margin-bottom: 0.1em;
   font-family: var(--font-dancing), "Dancing Script", cursive;
   font-weight: 600;
-  font-size: 1.55em;
+  font-size: 1.75em;
   line-height: 1.15;
   letter-spacing: 0;
   color: var(--ink-mid);
+}
+
+.landing-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.35rem 0.5rem;
+  width: fit-content;
+  margin: 1rem auto 0;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: 0 8px 22px rgba(59, 47, 82, 0.12);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--ink-mid);
+}
+
+.landing-event-sep {
+  color: var(--lilac-4);
 }
 
 .landing-title em {
@@ -986,4 +1008,14 @@
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+@media (max-width: 639px) {
+  .landing-event {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 0.35rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.74rem;
+  }
 }

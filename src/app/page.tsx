@@ -43,6 +43,15 @@ export default async function LandingPage() {
             <span className="landing-title-script">Celebrate 6 years of</span>
             moving, breathing, and growing together.
           </h1>
+          <p className="landing-event">
+            <span>
+              <span aria-hidden="true">📍 </span>Karlita Hotel, Tegal
+            </span>
+            <span className="landing-event-sep" aria-hidden="true">
+              •
+            </span>
+            <time dateTime="2026-12-13">Minggu, 13 Desember 2026</time>
+          </p>
 
           {sheet.ok ? (
             <AttendanceChecklist attendees={sheet.attendees} mode={attendanceMode} />

@@ -1,35 +1,72 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { SheetAttendee } from "@/lib/sheet";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AttendanceMode, SheetAttendee } from "@/lib/sheet";
 import { setTick, useTicks } from "@/lib/attendanceStore";
 
 type Props = {
   attendees: SheetAttendee[];
+  mode: AttendanceMode;
 };
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+const SYNC_INTERVAL_MS = 15000;
 
-export default function AttendanceChecklist({ attendees }: Props) {
-  const ticks = useTicks();
+export default function AttendanceChecklist({ attendees: initial, mode }: Props) {
+  const localTicks = useTicks();
+  const [attendees, setAttendees] = useState(initial);
   const [query, setQuery] = useState("");
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null);
+  const pendingRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
+
+  const sheetMode = mode === "sheet";
+
+  // In sheet mode, pull the latest Is_Attend values so every device agrees.
+  const refresh = useCallback(async () => {
+    if (!sheetMode) return;
+    try {
+      const res = await fetch("/api/attendance", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return;
+      setAttendees((prev) => {
+        const incoming = data.attendees as SheetAttendee[];
+        // Keep optimistic values for names with a write still in flight.
+        return incoming.map((a) =>
+          pendingRef.current.has(a.name)
+            ? { ...a, attended: prev.find((p) => p.name === a.name)?.attended ?? a.attended }
+            : a
+        );
+      });
+      setSyncedAt(new Date());
+    } catch {
+      // keep what we have; next poll will retry
+    }
+  }, [sheetMode]);
+
+  useEffect(() => {
+    if (!sheetMode) return;
+    const id = setInterval(refresh, SYNC_INTERVAL_MS);
+    const onFocus = () => refresh();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [sheetMode, refresh]);
 
   const rows = useMemo(
     () =>
-      attendees.map((a) => {
-        const tickedAt = ticks[a.name] ?? null;
-        return {
-          ...a,
-          present: Boolean(tickedAt) || a.attendedInSheet,
-          tickedAt,
-        };
-      }),
-    [attendees, ticks]
+      attendees.map((a) => ({
+        ...a,
+        present: sheetMode ? a.attended : Boolean(localTicks[a.name]) || a.attended,
+      })),
+    [attendees, localTicks, sheetMode]
   );
 
   const presentCount = rows.filter((r) => r.present).length;
@@ -40,12 +77,45 @@ export default function AttendanceChecklist({ attendees }: Props) {
     return rows.filter((r) => r.name.toLowerCase().includes(q));
   }, [rows, q]);
 
-  function toggle(name: string, present: boolean) {
-    setTick(name, present);
+  async function toggle(name: string, present: boolean) {
+    setError(null);
+    if (!sheetMode) {
+      setTick(name, present);
+      return;
+    }
+    // Optimistic update, then write through to the sheet.
+    setAttendees((prev) =>
+      prev.map((a) => (a.name === name ? { ...a, attended: present } : a))
+    );
+    setPending((prev) => new Set(prev).add(name));
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, present }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `Gagal menyimpan (${res.status})`);
+      }
+    } catch (e) {
+      // Revert and tell the user.
+      setAttendees((prev) =>
+        prev.map((a) => (a.name === name ? { ...a, attended: !present } : a))
+      );
+      setError(
+        `Gagal menyimpan "${name}" ke sheet: ${
+          e instanceof Error ? e.message : "coba lagi"
+        }`
+      );
+    } finally {
+      setPending((prev) => {
+        const next = new Set(prev);
+        next.delete(name);
+        return next;
+      });
+    }
   }
-
-
-
 
   return (
     <section className="attendance" aria-labelledby="attendance-title">
@@ -73,44 +143,61 @@ export default function AttendanceChecklist({ attendees }: Props) {
         />
       </div>
 
+      {error && (
+        <p className="attendance-error" role="alert">
+          {error}
+        </p>
+      )}
+
       {!q ? (
         <p className="attendance-empty">
           Ketik nama di kotak pencarian untuk menampilkan daftar.
         </p>
       ) : visible.length === 0 ? (
         <p className="attendance-empty">
-          {rows.length === 0
-            ? "Belum ada nama di sheet."
-            : "Tidak ada nama yang cocok."}
+          {rows.length === 0 ? "Belum ada nama di sheet." : "Tidak ada nama yang cocok."}
         </p>
       ) : (
         <ul className="attendance-list">
-          {visible.map((r) => (
-            <li
-              key={r.name}
-              className={`attendance-item${r.present ? " present" : ""}`}
-            >
-              <label className="attendance-check">
-                <input
-                  type="checkbox"
-                  checked={r.present}
-                  onChange={(e) => toggle(r.name, e.target.checked)}
-                />
-                <span className="attendance-box" aria-hidden="true" />
-                <span className="attendance-name">{r.name}</span>
-                {r.tickedAt ? (
-                  <span className="attendance-time">{formatTime(r.tickedAt)}</span>
-                ) : r.attendedInSheet ? (
-                  <span className="attendance-time">dari sheet</span>
-                ) : null}
-              </label>
-            </li>
-          ))}
+          {visible.map((r) => {
+            const busy = pending.has(r.name);
+            return (
+              <li
+                key={r.name}
+                className={`attendance-item${r.present ? " present" : ""}${busy ? " busy" : ""}`}
+              >
+                <label className="attendance-check">
+                  <input
+                    type="checkbox"
+                    checked={r.present}
+                    disabled={busy}
+                    onChange={(e) => toggle(r.name, e.target.checked)}
+                  />
+                  <span className="attendance-box" aria-hidden="true" />
+                  <span className="attendance-name">{r.name}</span>
+                  {busy && <span className="attendance-time">menyimpan…</span>}
+                </label>
+              </li>
+            );
+          })}
         </ul>
       )}
 
       <div className="attendance-foot">
-        <span>Centang tersimpan di perangkat ini.</span>
+        {sheetMode ? (
+          <span>
+            Tersimpan langsung ke Google Sheet
+            {syncedAt
+              ? ` · disinkronkan ${syncedAt.toLocaleTimeString("id-ID", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}`
+              : ""}
+            .
+          </span>
+        ) : (
+          <span>Centang tersimpan di perangkat ini.</span>
+        )}
       </div>
     </section>
   );

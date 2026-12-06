@@ -1,7 +1,9 @@
 import { DM_Sans, Dancing_Script, Playfair_Display } from "next/font/google";
 import AttendanceChecklist from "@/components/AttendanceChecklist";
-import { fetchAttendees } from "@/lib/sheet";
+import { attendanceMode, fetchAttendees } from "@/lib/sheet";
 import "./landing.css";
+
+export const dynamic = "force-dynamic";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -48,7 +50,7 @@ export default async function LandingPage() {
           </h1>
 
           {sheet.ok ? (
-            <AttendanceChecklist attendees={sheet.attendees} />
+            <AttendanceChecklist attendees={sheet.attendees} mode={attendanceMode} />
           ) : (
             <p className="attendance-error-box" role="alert">
               Daftar nama tidak bisa dimuat dari Google Sheet ({sheet.error}).

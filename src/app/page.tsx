@@ -46,7 +46,8 @@ export default async function LandingPage() {
       <main>
         <section className="landing-container landing-hero">
           <h1 className="landing-title">
-            Celebrate 6 years of moving, breathing, and growing together.
+            <span className="landing-title-script">Celebrate 6 years of</span>
+            moving, breathing, and growing together.
           </h1>
 
           {sheet.ok ? (

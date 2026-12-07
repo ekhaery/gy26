@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { AttendanceMode, SheetAttendee } from "@/lib/sheet";
 import { setTick, useTicks } from "@/lib/attendanceStore";
 
@@ -12,10 +13,15 @@ type Props = {
 const SYNC_INTERVAL_MS = 15000;
 const ADMIN_PASSWORD = "gy26";
 
-export default function AttendanceChecklist({ attendees: initial, mode }: Props) {
+export default function AttendanceChecklist({
+  attendees: initial,
+  mode,
+}: Props) {
   const localTicks = useTicks();
   const [attendees, setAttendees] = useState(initial);
   const [query, setQuery] = useState("");
+  const [guestsOpen, setGuestsOpen] = useState(false);
+  const [guestTab, setGuestTab] = useState<"hadir" | "belum">("hadir");
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
@@ -42,8 +48,12 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
         // Keep optimistic values for names with a write still in flight.
         return incoming.map((a) =>
           pendingRef.current.has(a.name)
-            ? { ...a, attended: prev.find((p) => p.name === a.name)?.attended ?? a.attended }
-            : a
+            ? {
+                ...a,
+                attended:
+                  prev.find((p) => p.name === a.name)?.attended ?? a.attended,
+              }
+            : a,
         );
       });
       setSyncedAt(new Date());
@@ -69,9 +79,11 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
     () =>
       attendees.map((a) => ({
         ...a,
-        present: sheetMode ? a.attended : Boolean(localTicks[a.name]) || a.attended,
+        present: sheetMode
+          ? a.attended
+          : Boolean(localTicks[a.name]) || a.attended,
       })),
-    [attendees, localTicks, sheetMode]
+    [attendees, localTicks, sheetMode],
   );
 
   const presentCount = rows.filter((r) => r.present).length;
@@ -81,6 +93,10 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
     if (!q) return [];
     return rows.filter((r) => r.name.toLowerCase().includes(q));
   }, [rows, q]);
+  const guestRows = useMemo(
+    () => rows.filter((r) => (guestTab === "hadir" ? r.present : !r.present)),
+    [rows, guestTab],
+  );
 
   // Ticking asks for confirmation; unticking needs the admin password.
   function requestToggle(name: string, present: boolean) {
@@ -94,6 +110,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
   }
 
   function closeDialogs() {
+    setGuestsOpen(false);
     setConfirmName(null);
     setUncheckName(null);
     setAdminPassword("");
@@ -113,13 +130,13 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
   }
 
   useEffect(() => {
-    if (!confirmName && !uncheckName) return;
+    if (!confirmName && !uncheckName && !guestsOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeDialogs();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [confirmName, uncheckName]);
+  }, [confirmName, uncheckName, guestsOpen]);
 
   async function toggle(name: string, present: boolean) {
     setError(null);
@@ -129,7 +146,7 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
     }
     // Optimistic update, then write through to the sheet.
     setAttendees((prev) =>
-      prev.map((a) => (a.name === name ? { ...a, attended: present } : a))
+      prev.map((a) => (a.name === name ? { ...a, attended: present } : a)),
     );
     setPending((prev) => new Set(prev).add(name));
     try {
@@ -145,12 +162,12 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
     } catch (e) {
       // Revert and tell the user.
       setAttendees((prev) =>
-        prev.map((a) => (a.name === name ? { ...a, attended: !present } : a))
+        prev.map((a) => (a.name === name ? { ...a, attended: !present } : a)),
       );
       setError(
         `Gagal menyimpan "${name}" ke sheet: ${
           e instanceof Error ? e.message : "coba lagi"
-        }`
+        }`,
       );
     } finally {
       setPending((prev) => {
@@ -162,178 +179,303 @@ export default function AttendanceChecklist({ attendees: initial, mode }: Props)
   }
 
   return (
-    <section className="attendance" aria-labelledby="attendance-title">
-      <div className="attendance-head">
-        <div>
-          <h2 id="attendance-title" className="attendance-title">
-            Daftar Hadir
-          </h2>
-        </div>
-        <div className="attendance-count" aria-live="polite">
-          <strong>{presentCount}</strong>
-          <span>/ {rows.length} hadir</span>
-        </div>
+    <div className="attendance-wrap">
+      <div className="attendance-topbar">
+        <button
+          type="button"
+          className="attendance-view-link"
+          onClick={() => setGuestsOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <EyeIcon />
+          lihat tamu
+        </button>
       </div>
-
-      <div className="attendance-tools">
-        <input
-          className="attendance-input"
-          type="search"
-          placeholder="Cari nama kamu disini"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Cari nama"
-          autoComplete="off"
-        />
-      </div>
-
-      {error && (
-        <p className="attendance-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {!q ? (
-        <p className="attendance-empty">
-          Ketik nama di kotak pencarian untuk menampilkan daftar.
-        </p>
-      ) : visible.length === 0 ? (
-        <p className="attendance-empty">
-          {rows.length === 0 ? "Belum ada nama di sheet." : "Tidak ada nama yang cocok."}
-        </p>
-      ) : (
-        <ul className="attendance-list">
-          {visible.map((r) => {
-            const busy = pending.has(r.name);
-            return (
-              <li
-                key={r.name}
-                className={`attendance-item${r.present ? " present" : ""}${busy ? " busy" : ""}`}
-              >
-                <label className="attendance-check">
-                  <input
-                    type="checkbox"
-                    checked={r.present}
-                    disabled={busy}
-                    onChange={(e) => requestToggle(r.name, e.target.checked)}
-                  />
-                  <span className="attendance-box" aria-hidden="true" />
-                  <span className="attendance-name">{r.name}</span>
-                  {busy && <span className="attendance-time">menyimpan…</span>}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {confirmName && (
-        <div className="attendance-modal-backdrop" onClick={closeDialogs}>
-          <div
-            className="attendance-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="attendance-confirm-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p id="attendance-confirm-title" className="attendance-modal-title">
-              Apakah benar ini nama kamu:
+      <section className="attendance" aria-labelledby="attendance-title">
+        <div className="attendance-head">
+          <div>
+            <h2 id="attendance-title" className="attendance-title">
+              Selamat datang,
               <br />
-              <strong>{confirmName}</strong>?
-            </p>
-            <div className="attendance-modal-actions">
-              <button
-                type="button"
-                className="attendance-modal-btn primary"
-                autoFocus
-                onClick={() => {
-                  const name = confirmName;
-                  setConfirmName(null);
-                  toggle(name, true);
-                }}
-              >
-                Ya, benar
-              </button>
-              <button
-                type="button"
-                className="attendance-modal-btn"
-                onClick={closeDialogs}
-              >
-                Bukan
-              </button>
-            </div>
+              sobat Griyayoga!
+            </h2>
+          </div>
+          <div className="attendance-count" aria-live="polite">
+            <strong>{presentCount}</strong>
+            <span>/ {rows.length} hadir</span>
           </div>
         </div>
-      )}
 
-      {uncheckName && (
-        <div className="attendance-modal-backdrop" onClick={closeDialogs}>
-          <form
-            className="attendance-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="attendance-uncheck-title"
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={submitUncheck}
-          >
-            <p id="attendance-uncheck-title" className="attendance-modal-title">
-              Ada alasan ingin membatalkan kehadiran? Sampaikan ke admin terlebih
-              dahulu, ya.
-            </p>
-            <label className="attendance-modal-label" htmlFor="attendance-admin-password">
-              Password admin
-            </label>
-            <input
-              id="attendance-admin-password"
-              className="attendance-modal-input"
-              type="password"
-              autoComplete="off"
-              autoFocus
-              value={adminPassword}
-              onChange={(e) => {
-                setAdminPassword(e.target.value);
-                if (passwordError) setPasswordError(null);
-              }}
-              aria-invalid={passwordError ? true : undefined}
-              aria-describedby={passwordError ? "attendance-password-error" : undefined}
-            />
-            {passwordError && (
-              <p id="attendance-password-error" className="attendance-modal-error" role="alert">
-                {passwordError}
-              </p>
-            )}
-            <div className="attendance-modal-actions">
-              <button
-                type="submit"
-                className="attendance-modal-btn primary"
-                disabled={!adminPassword}
-              >
-                Batalkan kehadiran
-              </button>
-              <button type="button" className="attendance-modal-btn" onClick={closeDialogs}>
-                Kembali
-              </button>
-            </div>
-          </form>
+        <div className="attendance-tools">
+          <input
+            className="attendance-input"
+            type="search"
+            placeholder="Yuk, cari nama kamu disini"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Cari nama"
+            autoComplete="off"
+          />
         </div>
-      )}
 
-      <div className="attendance-foot">
-        {sheetMode ? (
-          <span>
-            Data kehadiran telah tersimpan
-            {syncedAt
-              ? ` · disinkronkan ${syncedAt.toLocaleTimeString("id-ID", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}`
-              : ""}
-            .
-          </span>
-        ) : (
-          <span>Centang tersimpan di perangkat ini.</span>
+        {error && (
+          <p className="attendance-error" role="alert">
+            {error}
+          </p>
         )}
-      </div>
-    </section>
+
+        {!q ? (
+          <p className="attendance-empty">
+            Ketik nama di kotak pencarian untuk menampilkan daftar.
+          </p>
+        ) : visible.length === 0 ? (
+          <p className="attendance-empty">
+            {rows.length === 0
+              ? "Belum ada nama di sheet."
+              : "Tidak ada nama yang cocok."}
+          </p>
+        ) : (
+          <ul className="attendance-list">
+            {visible.map((r) => {
+              const busy = pending.has(r.name);
+              return (
+                <li
+                  key={r.name}
+                  className={`attendance-item${r.present ? " present" : ""}${busy ? " busy" : ""}`}
+                >
+                  <label className="attendance-check">
+                    <input
+                      type="checkbox"
+                      checked={r.present}
+                      disabled={busy}
+                      onChange={(e) => requestToggle(r.name, e.target.checked)}
+                    />
+                    <span className="attendance-box" aria-hidden="true" />
+                    <span className="attendance-name">{r.name}</span>
+                    {busy && (
+                      <span className="attendance-time">menyimpan…</span>
+                    )}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {guestsOpen &&
+          createPortal(
+            <div className="attendance-modal-backdrop" onClick={closeDialogs}>
+              <div
+                className="attendance-modal attendance-guests"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="attendance-guests-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3
+                  id="attendance-guests-title"
+                  className="attendance-guests-title"
+                >
+                  Daftar Tamu
+                </h3>
+                <div className="attendance-pills" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    className="attendance-pill"
+                    aria-selected={guestTab === "hadir"}
+                    onClick={() => setGuestTab("hadir")}
+                  >
+                    Sudah hadir ({presentCount})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    className="attendance-pill"
+                    aria-selected={guestTab === "belum"}
+                    onClick={() => setGuestTab("belum")}
+                  >
+                    Belum hadir ({rows.length - presentCount})
+                  </button>
+                </div>
+                <div className="attendance-guests-body" role="tabpanel">
+                  {guestRows.length === 0 ? (
+                    <p className="attendance-guests-empty">
+                      {guestTab === "hadir"
+                        ? "Belum ada yang hadir."
+                        : "Semua sudah hadir."}
+                    </p>
+                  ) : (
+                    <ol className="attendance-guests-list">
+                      {guestRows.map((r) => (
+                        <li key={r.name}>{r.name}</li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="attendance-modal-btn"
+                  onClick={closeDialogs}
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )}
+
+        {confirmName &&
+          createPortal(
+            <div className="attendance-modal-backdrop" onClick={closeDialogs}>
+              <div
+                className="attendance-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="attendance-confirm-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p
+                  id="attendance-confirm-title"
+                  className="attendance-modal-title"
+                >
+                  Apakah benar ini nama kamu:
+                  <br />
+                  <strong>{confirmName}</strong>?
+                </p>
+                <div className="attendance-modal-actions">
+                  <button
+                    type="button"
+                    className="attendance-modal-btn primary"
+                    autoFocus
+                    onClick={() => {
+                      const name = confirmName;
+                      setConfirmName(null);
+                      toggle(name, true);
+                    }}
+                  >
+                    Ya, benar
+                  </button>
+                  <button
+                    type="button"
+                    className="attendance-modal-btn"
+                    onClick={closeDialogs}
+                  >
+                    Bukan
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )}
+
+        {uncheckName &&
+          createPortal(
+            <div className="attendance-modal-backdrop" onClick={closeDialogs}>
+              <form
+                className="attendance-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="attendance-uncheck-title"
+                onClick={(e) => e.stopPropagation()}
+                onSubmit={submitUncheck}
+              >
+                <p
+                  id="attendance-uncheck-title"
+                  className="attendance-modal-title"
+                >
+                  Ada alasan ingin membatalkan kehadiran? Sampaikan ke admin
+                  terlebih dahulu, ya.
+                </p>
+                <label
+                  className="attendance-modal-label"
+                  htmlFor="attendance-admin-password"
+                >
+                  Password admin
+                </label>
+                <input
+                  id="attendance-admin-password"
+                  className="attendance-modal-input"
+                  type="password"
+                  autoComplete="off"
+                  autoFocus
+                  value={adminPassword}
+                  onChange={(e) => {
+                    setAdminPassword(e.target.value);
+                    if (passwordError) setPasswordError(null);
+                  }}
+                  aria-invalid={passwordError ? true : undefined}
+                  aria-describedby={
+                    passwordError ? "attendance-password-error" : undefined
+                  }
+                />
+                {passwordError && (
+                  <p
+                    id="attendance-password-error"
+                    className="attendance-modal-error"
+                    role="alert"
+                  >
+                    {passwordError}
+                  </p>
+                )}
+                <div className="attendance-modal-actions">
+                  <button
+                    type="submit"
+                    className="attendance-modal-btn primary"
+                    disabled={!adminPassword}
+                  >
+                    Batalkan kehadiran
+                  </button>
+                  <button
+                    type="button"
+                    className="attendance-modal-btn"
+                    onClick={closeDialogs}
+                  >
+                    Kembali
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body,
+          )}
+
+        <div className="attendance-foot">
+          {sheetMode ? (
+            <span>
+              Data kehadiran telah tersimpan
+              {syncedAt
+                ? ` · disinkronkan ${syncedAt.toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}`
+                : ""}
+              .
+            </span>
+          ) : (
+            <span>Centang tersimpan di perangkat ini.</span>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      className="attendance-view-icon"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
   );
 }

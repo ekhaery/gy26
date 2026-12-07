@@ -1,35 +1,22 @@
-import { Dancing_Script, Poppins } from "next/font/google";
 import AttendanceChecklist from "@/components/AttendanceChecklist";
 import { attendanceMode, fetchAttendees } from "@/lib/sheet";
 import "./landing.css";
 
 export const dynamic = "force-dynamic";
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-poppins",
-});
-
-const dancing = Dancing_Script({
-  subsets: ["latin"],
-  weight: ["600"],
-  variable: "--font-dancing",
-});
-
 export default async function LandingPage() {
   const sheet = await fetchAttendees();
 
   return (
-    <div className={`landing ${poppins.variable} ${dancing.variable}`}>
+    <div className="landing">
       <header className="landing-container landing-header">
         <div className="landing-brand">
           <div className="landing-brand-avatar">
             <img src="/logo.png" alt="Logo Griya Yoga 26 Tegal" />
           </div>
           <p className="landing-brand-name">
-            Griyayoga26 <span className="landing-brand-sub">6th Anniversary</span>
+            Griyayoga26{" "}
+            <span className="landing-brand-sub">6th Anniversary</span>
           </p>
         </div>
         <span className="landing-btn landing-btn-primary landing-btn-sm landing-label">
@@ -54,11 +41,15 @@ export default async function LandingPage() {
           </p>
 
           {sheet.ok ? (
-            <AttendanceChecklist attendees={sheet.attendees} mode={attendanceMode} />
+            <AttendanceChecklist
+              attendees={sheet.attendees}
+              mode={attendanceMode}
+            />
           ) : (
             <p className="attendance-error-box" role="alert">
               Daftar nama tidak bisa dimuat dari Google Sheet ({sheet.error}).
-              Pastikan sheet dibagikan sebagai &ldquo;Anyone with the link&rdquo;, lalu muat ulang.
+              Pastikan sheet dibagikan sebagai &ldquo;Anyone with the
+              link&rdquo;, lalu muat ulang.
             </p>
           )}
         </section>

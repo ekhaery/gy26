@@ -5,7 +5,7 @@
   box-sizing: border-box;
 }
 
-.landing {
+:root {
   --lilac-1: #f6eaf3;
   --lilac-2: #e4d6e9;
   --lilac-3: #cdc7e3;
@@ -14,7 +14,9 @@
   --ink-mid: #5f5178;
   --ink-soft: #7e7297;
   --white: #ffffff;
+}
 
+.landing {
   min-height: 100vh;
   color: var(--ink);
   background: linear-gradient(
@@ -706,7 +708,7 @@
   font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #8f80ba;
+  color: #fff;
   text-align: center;
 }
 
@@ -715,7 +717,7 @@
   gap: 0.35rem;
   padding: 0.25rem;
   border-radius: 999px;
-  background: rgba(59, 47, 82, 0.08);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .attendance-pill {
@@ -724,7 +726,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--ink-mid);
+  color: rgba(255, 255, 255, 0.85);
   font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 0.8rem;
   font-weight: 500;
@@ -744,7 +746,7 @@
   max-height: min(50vh, 360px);
   overflow-y: auto;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.88);
 }
 
 .attendance-guests-list {
@@ -772,6 +774,35 @@
 
 .attendance-guests .attendance-modal-btn {
   width: 100%;
+}
+
+/* Thank-you pop-up after ticking */
+.attendance-thanks-check {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #8f80ba;
+  box-shadow: 0 12px 28px rgba(59, 47, 82, 0.28);
+  animation: attendance-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.attendance-thanks .attendance-modal-title {
+  font-size: 0.98rem;
+}
+
+@keyframes attendance-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .attendance {
@@ -1010,6 +1041,8 @@
   padding: 1.25rem;
   background: rgba(59, 47, 82, 0.35);
   backdrop-filter: blur(6px);
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .attendance-modal {
@@ -1017,9 +1050,11 @@
   max-width: 380px;
   padding: 1.75rem 1.5rem 1.5rem;
   border-radius: 24px;
-  background: linear-gradient(160deg, #fff 0%, var(--lilac-1) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(59, 47, 82, 0.5);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   box-shadow: 0 30px 70px rgba(59, 47, 82, 0.35);
+  color: #fff;
   text-align: center;
 }
 
@@ -1027,7 +1062,7 @@
   margin: 0 0 1.4rem;
   font-size: 1.05rem;
   line-height: 1.5;
-  color: var(--ink-mid);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .attendance-modal-title strong {
@@ -1036,7 +1071,7 @@
   font-family: var(--font-poppins), "Poppins", sans-serif;
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--ink);
+  color: #fff;
 }
 
 .attendance-modal-actions {
@@ -1049,9 +1084,9 @@
   width: 100%;
   padding: 0.85rem 1rem;
   border-radius: 999px;
-  border: 1px solid rgba(180, 169, 210, 0.6);
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
   font: inherit;
   font-weight: 500;
   font-size: 0.98rem;
@@ -1059,7 +1094,7 @@
 }
 
 .attendance-modal-btn:hover {
-  background: #fff;
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .attendance-modal-btn.primary {
@@ -1085,7 +1120,7 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: rgba(255, 255, 255, 0.75);
   text-align: left;
 }
 
@@ -1094,8 +1129,8 @@
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
   border-radius: 14px;
-  border: 1px solid rgba(180, 169, 210, 0.6);
-  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
@@ -1115,7 +1150,7 @@
 .attendance-modal-error {
   margin: -0.5rem 0 0.9rem;
   font-size: 0.85rem;
-  color: #8a3a5a;
+  color: #ffd3e0;
   text-align: left;
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Dancing_Script, Poppins } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,11 +14,27 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-poppins",
+});
+
+const dancing = Dancing_Script({
+  subsets: ["latin"],
+  weight: ["600"],
+  variable: "--font-dancing",
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className="h-full antialiased">
+    <html
+      lang="id"
+      className={`h-full antialiased ${poppins.variable} ${dancing.variable}`}
+    >
       <body className="min-h-full">{children}</body>
     </html>
   );

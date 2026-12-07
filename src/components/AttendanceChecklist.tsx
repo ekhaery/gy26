@@ -21,6 +21,7 @@ export default function AttendanceChecklist({
   const [attendees, setAttendees] = useState(initial);
   const [query, setQuery] = useState("");
   const [guestsOpen, setGuestsOpen] = useState(false);
+  const [thanksName, setThanksName] = useState<string | null>(null);
   const [guestTab, setGuestTab] = useState<"hadir" | "belum">("hadir");
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +112,7 @@ export default function AttendanceChecklist({
 
   function closeDialogs() {
     setGuestsOpen(false);
+    setThanksName(null);
     setConfirmName(null);
     setUncheckName(null);
     setAdminPassword("");
@@ -130,18 +132,19 @@ export default function AttendanceChecklist({
   }
 
   useEffect(() => {
-    if (!confirmName && !uncheckName && !guestsOpen) return;
+    if (!confirmName && !uncheckName && !guestsOpen && !thanksName) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeDialogs();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [confirmName, uncheckName, guestsOpen]);
+  }, [confirmName, uncheckName, guestsOpen, thanksName]);
 
   async function toggle(name: string, present: boolean) {
     setError(null);
     if (!sheetMode) {
       setTick(name, present);
+      if (present) setThanksName(name);
       return;
     }
     // Optimistic update, then write through to the sheet.
@@ -159,6 +162,7 @@ export default function AttendanceChecklist({
       if (!res.ok || !data.ok) {
         throw new Error(data.error || `Gagal menyimpan (${res.status})`);
       }
+      if (present) setThanksName(name);
     } catch (e) {
       // Revert and tell the user.
       setAttendees((prev) =>
@@ -261,6 +265,51 @@ export default function AttendanceChecklist({
             })}
           </ul>
         )}
+
+        {thanksName &&
+          createPortal(
+            <div className="attendance-modal-backdrop" onClick={closeDialogs}>
+              <div
+                className="attendance-modal attendance-thanks"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="attendance-thanks-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="attendance-thanks-check" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="34"
+                    height="34"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                </div>
+                <p
+                  id="attendance-thanks-title"
+                  className="attendance-modal-title"
+                >
+                  Thank you, for coming!
+                  <br />
+                  Your presence makes this moment more meaningful 🥰
+                </p>
+                <button
+                  type="button"
+                  className="attendance-modal-btn primary"
+                  autoFocus
+                  onClick={closeDialogs}
+                >
+                  yes! 🧘‍♀️
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )}
 
         {guestsOpen &&
           createPortal(
@@ -444,7 +493,7 @@ export default function AttendanceChecklist({
             <span>
               Data kehadiran telah tersimpan
               {syncedAt
-                ? ` · disinkronkan ${syncedAt.toLocaleTimeString("id-ID", {
+                ? ` · Last update: ${syncedAt.toLocaleTimeString("id-ID", {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}`

@@ -491,14 +491,12 @@ export default function AttendanceChecklist({
         <div className="attendance-foot">
           {sheetMode ? (
             <span>
-              Data kehadiran telah tersimpan
               {syncedAt
-                ? ` · Last update: ${syncedAt.toLocaleTimeString("id-ID", {
+                ? `Last update: ${syncedAt.toLocaleTimeString("id-ID", {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}`
                 : ""}
-              .
             </span>
           ) : (
             <span>Centang tersimpan di perangkat ini.</span>
